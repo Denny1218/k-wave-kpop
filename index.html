@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>K-Wave | K-pop for everyone</title>
+    <style>
+      :root {
+        --bg-base: #121212;
+        --bg-elevated: #181818;
+        --bg-highlight: #1a1a1a;
+        --bg-press: #000000;
+        --bg-card: #181818;
+        --bg-card-hover: #282828;
+        --text-base: #ffffff;
+        --text-subdued: #b3b3b3;
+        --text-bright: #ffffff;
+        --green: #1db954;
+        --green-hover: #1ed760;
+        --green-dark: #169c46;
+        --border-subtle: rgba(255, 255, 255, 0.1);
+        --sidebar-w: 280px;
+        --topbar-h: 64px;
+        --player-h: 90px;
+        --video-panel-h: 320px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Circular", "Helvetica Neue", Helvetica, Arial, "Apple SD Gothic Neo", sans-serif;
+        color: var(--text-base);
+        background: var(--bg-base);
+        overflow: hidden;
+      }
+
+      .page-bg {
+        position: fixed;
+        top: 0;
+        left: var(--sidebar-w);
+        width: calc(100% - var(--sidebar-w));
+        height: calc(100% - var(--player-h));
+        object-fit: cover;
+        object-position: center top;
+        opacity: 0.42;
+        z-index: 0;
+        pointer-events: none;
+      }
+
+      .page-bg-overlay {
+        position: fixed;
+        top: 0;
+        left: var(--sidebar-w);
+        width: calc(100% - var(--sidebar-w));
+        height: calc(100% - var(--player-h));
+        z-index: 0;
+        pointer-events: none;
+        background: linear-gradient(
+          180deg,
+          rgba(18, 18, 18, 0.25) 0%,
+          rgba(18, 18, 18, 0.55) 50%,
+          rgba(18, 18, 18, 0.78) 100%
+        );
+      }
+
+      .app,
+      .video-panel,
+      .now-playing-bar {
+        position: relative;
+        z-index: 1;
+      }
+
+      button {
+        font: inherit;
+        cursor: pointer;
+        border: none;
+        background: none;
+        color: inherit;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .app {
+        display: grid;
+        grid-template-columns: var(--sidebar-w) 1fr;
+        height: calc(100% - var(--player-h));
+        min-height: 0;
+      }
+
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px;
+        background: rgba(0, 0, 0, 0.78);
+        backdrop-filter: blur(10px);
+        overflow-y: auto;
+        z-index: 2;
+      }
+
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px 16px;
+        font-size: 1.35rem;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        cursor: pointer;
+        transition: opacity 0.15s ease, transform 0.15s ease;
+      }
+
+      .logo:hover {
+        opacity: 0.92;
+        transform: scale(1.02);
+      }
+
+      .logo-image {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        object-fit: cover;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+        flex-shrink: 0;
+      }
+
+      .nav-block,
+      .library-block {
+        background: var(--bg-elevated);
+        border-radius: 8px;
+        padding: 8px;
+      }
+
+      .nav-link {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        width: 100%;
+        padding: 12px 16px;
+        border-radius: 6px;
+        color: var(--text-subdued);
+        font-size: 0.95rem;
+        font-weight: 700;
+        transition: color 0.15s ease;
+      }
+
+      .nav-link:hover {
+        color: var(--text-base);
+      }
+
+      .nav-link.active {
+        color: var(--text-base);
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      .nav-link svg {
+        width: 24px;
+        height: 24px;
+        fill: currentColor;
+        flex-shrink: 0;
+      }
+
+      .library-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 12px;
+        color: var(--text-subdued);
+        font-size: 0.9rem;
+        font-weight: 700;
+      }
+
+      .playlist-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 8px 12px;
+        border-radius: 6px;
+        color: var(--text-subdued);
+        font-size: 0.88rem;
+        font-weight: 500;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+
+      .playlist-item:hover {
+        color: var(--text-base);
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      .playlist-thumb {
+        width: 48px;
+        height: 48px;
+        border-radius: 4px;
+        object-fit: cover;
+        background: #333;
+        flex-shrink: 0;
+      }
+
+      .main-wrapper {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+        height: 100%;
+        overflow: hidden;
+        position: relative;
+        background: transparent;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        height: var(--topbar-h);
+        padding: 16px 24px;
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: rgba(18, 18, 18, 0.45);
+        backdrop-filter: blur(12px);
+      }
+
+      .topbar-nav {
+        display: none;
+      }
+
+      .search-wrap {
+        flex: 1;
+        max-width: 420px;
+        position: relative;
+      }
+
+      .search-wrap input {
+        width: 100%;
+        padding: 12px 16px 12px 44px;
+        border-radius: 999px;
+        border: none;
+        background: rgba(255, 255, 255, 0.1);
+        color: var(--text-base);
+        font-size: 0.9rem;
+        outline: none;
+      }
+
+      .search-wrap input::placeholder {
+        color: var(--text-subdued);
+      }
+
+      .search-wrap svg {
+        position: absolute;
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 18px;
+        height: 18px;
+        fill: var(--text-subdued);
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .btn-premium {
+        padding: 8px 16px;
+        border-radius: 999px;
+        background: var(--text-base);
+        color: #000;
+        font-size: 0.82rem;
+        font-weight: 700;
+      }
+
+      .btn-premium:hover {
+        transform: scale(1.04);
+      }
+
+      .avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #333;
+        display: grid;
+        place-items: center;
+        font-size: 0.8rem;
+        font-weight: 700;
+      }
+
+      .content {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 0 24px 32px;
+        scroll-behavior: smooth;
+        position: relative;
+        z-index: 1;
+      }
+
+      .section-block {
+        scroll-margin-top: 16px;
+      }
+
+      .file-warning {
+        display: none;
+      }
+
+      .greeting {
+        margin: 8px 0 24px;
+        font-size: clamp(1.6rem, 4vw, 2rem);
+        font-weight: 800;
+        letter-spacing: -0.04em;
+      }
+
+      .quick-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 40px;
+      }
+
+      .quick-card {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        min-height: 80px;
+        padding-right: 16px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+        transition: background 0.2s ease;
+      }
+
+      .quick-card:hover {
+        background: rgba(255, 255, 255, 0.18);
+      }
+
+      .quick-card img {
+        width: 80px;
+        height: 80px;
+        object-fit: cover;
+        flex-shrink: 0;
+      }
+
+      .quick-card span {
+        font-weight: 700;
+        font-size: 0.95rem;
+      }
+
+      .section {
+        margin-bottom: 40px;
+      }
+
+      .section-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 16px;
+      }
+
+      .section-header h2 {
+        margin: 0;
+        font-size: 1.4rem;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+      }
+
+      .section-header a {
+        color: var(--text-subdued);
+        font-size: 0.82rem;
+        font-weight: 700;
+      }
+
+      .section-header a:hover {
+        text-decoration: underline;
+        color: var(--text-base);
+      }
+
+      .intro-text {
+        margin: 0 0 20px;
+        color: var(--text-subdued);
+        line-height: 1.7;
+        max-width: 820px;
+      }
+
+      .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 16px;
+      }
+
+      .feature-card {
+        padding: 20px;
+        border-radius: 8px;
+        background: rgba(24, 24, 24, 0.72);
+        backdrop-filter: blur(6px);
+        transition: background 0.2s ease;
+      }
+
+      .feature-card:hover {
+        background: rgba(40, 40, 40, 0.82);
+      }
+
+      .feature-card h3 {
+        margin: 0 0 8px;
+        font-size: 1rem;
+      }
+
+      .feature-card p {
+        margin: 0;
+        color: var(--text-subdued);
+        font-size: 0.88rem;
+        line-height: 1.6;
+      }
+
+      .card-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 24px 16px;
+      }
+
+      .media-card {
+        position: relative;
+        padding: 16px;
+        border-radius: 8px;
+        background: rgba(24, 24, 24, 0.82);
+        backdrop-filter: blur(6px);
+        transition: background 0.2s ease;
+        cursor: pointer;
+      }
+
+      .media-card:hover {
+        background: rgba(40, 40, 40, 0.9);
+      }
+
+      .media-card:hover .play-btn {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .media-cover {
+        position: relative;
+        margin-bottom: 16px;
+        border-radius: 6px;
+        overflow: hidden;
+        aspect-ratio: 1;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      }
+
+      .media-cover img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .play-btn {
+        position: absolute;
+        right: 8px;
+        bottom: 8px;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: var(--green);
+        color: #000;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+        opacity: 0;
+        transform: translateY(8px);
+        transition: opacity 0.2s ease, transform 0.2s ease, background 0.15s ease, scale 0.15s ease;
+      }
+
+      .play-btn:hover {
+        background: var(--green-hover);
+        scale: 1.06;
+      }
+
+      .play-btn svg {
+        width: 22px;
+        height: 22px;
+        fill: currentColor;
+        margin-left: 2px;
+      }
+
+      .media-card h3 {
+        margin: 0 0 6px;
+        font-size: 1rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .media-card p {
+        margin: 0;
+        color: var(--text-subdued);
+        font-size: 0.85rem;
+        line-height: 1.4;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .chart-panel {
+        padding: 24px;
+        border-radius: 8px;
+        background: rgba(24, 24, 24, 0.82);
+        backdrop-filter: blur(6px);
+      }
+
+      .chart-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 20px;
+      }
+
+      .chart-tab {
+        padding: 8px 16px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.07);
+        color: var(--text-subdued);
+        font-size: 0.85rem;
+        font-weight: 700;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+
+      .chart-tab.active {
+        background: var(--text-base);
+        color: #000;
+      }
+
+      .chart-meta {
+        margin: 0 0 16px;
+        color: var(--text-subdued);
+        font-size: 0.88rem;
+      }
+
+      .chart-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      .chart-list li {
+        list-style: none;
+      }
+
+      .chart-item {
+        display: grid;
+        grid-template-columns: 28px 48px 1fr auto;
+        align-items: center;
+        gap: 16px;
+        padding: 8px;
+        border-radius: 6px;
+        border: none;
+        width: 100%;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        transition: background 0.15s ease;
+        cursor: pointer;
+      }
+
+      .chart-item:hover {
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .chart-rank {
+        text-align: center;
+        color: var(--text-subdued);
+        font-size: 1rem;
+      }
+
+      .chart-item:hover .chart-rank {
+        display: none;
+      }
+
+      .chart-play {
+        display: none;
+        color: var(--text-base);
+      }
+
+      .chart-item:hover .chart-play {
+        display: block;
+      }
+
+      .chart-thumb {
+        width: 48px;
+        height: 48px;
+        border-radius: 4px;
+        object-fit: cover;
+      }
+
+      .chart-info strong {
+        display: block;
+        font-size: 0.95rem;
+        margin-bottom: 4px;
+      }
+
+      .chart-info span {
+        color: var(--text-subdued);
+        font-size: 0.85rem;
+      }
+
+      .chart-change {
+        color: var(--text-subdued);
+        font-size: 0.82rem;
+        font-weight: 700;
+        min-width: 36px;
+        text-align: right;
+      }
+
+      .chart-change.up {
+        color: var(--green);
+      }
+
+      .chart-change.down {
+        color: #f15e6c;
+      }
+
+      .video-panel {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: var(--player-h);
+        height: 0;
+        background: #000;
+        overflow: hidden;
+        transition: height 0.3s ease;
+        z-index: 20;
+      }
+
+      .video-panel.open {
+        height: var(--video-panel-h);
+      }
+
+      #yt-player {
+        width: 100%;
+        height: 100%;
+      }
+
+      #yt-player iframe {
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+
+      .now-playing-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: var(--player-h);
+        display: grid;
+        grid-template-columns: 1fr 2fr 1fr;
+        align-items: center;
+        gap: 16px;
+        padding: 0 16px;
+        background: var(--bg-elevated);
+        border-top: 1px solid var(--border-subtle);
+        z-index: 30;
+      }
+
+      .np-track {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+      }
+
+      .np-thumb {
+        width: 56px;
+        height: 56px;
+        border-radius: 4px;
+        object-fit: cover;
+        background: #333;
+        flex-shrink: 0;
+      }
+
+      .np-meta {
+        min-width: 0;
+      }
+
+      .np-title {
+        margin: 0 0 4px;
+        font-size: 0.9rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .np-artist {
+        margin: 0;
+        color: var(--text-subdued);
+        font-size: 0.78rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .np-artist:hover {
+        color: var(--text-base);
+        text-decoration: underline;
+      }
+
+      .np-controls {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .np-buttons {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .np-btn {
+        color: var(--text-subdued);
+        transition: color 0.15s ease, transform 0.15s ease;
+      }
+
+      .np-btn:hover {
+        color: var(--text-base);
+      }
+
+      .np-btn-main {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: var(--text-base);
+        color: #000;
+        display: grid;
+        place-items: center;
+      }
+
+      .np-btn-main:hover {
+        transform: scale(1.06);
+        color: #000;
+      }
+
+      .np-btn-main svg {
+        width: 16px;
+        height: 16px;
+        fill: currentColor;
+      }
+
+      .np-progress {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        max-width: 560px;
+        color: var(--text-subdued);
+        font-size: 0.7rem;
+      }
+
+      .np-progress-bar {
+        flex: 1;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.25);
+        overflow: hidden;
+      }
+
+      .np-progress-fill {
+        width: 0%;
+        height: 100%;
+        background: var(--text-base);
+        border-radius: inherit;
+        transition: width 0.3s linear;
+      }
+
+      .np-extra {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 12px;
+      }
+
+      .np-extra .np-btn.active {
+        color: var(--green);
+      }
+
+      @media (max-width: 1024px) {
+        :root {
+          --sidebar-w: 220px;
+        }
+
+        .quick-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .now-playing-bar {
+          grid-template-columns: 1fr;
+          height: auto;
+          padding: 12px 16px 16px;
+        }
+
+        .np-controls,
+        .np-extra {
+          display: none;
+        }
+
+        .video-panel.open {
+          height: 220px;
+        }
+
+        .page-bg,
+        .page-bg-overlay {
+          left: var(--sidebar-w);
+          width: calc(100% - var(--sidebar-w));
+        }
+      }
+
+      @media (max-width: 720px) {
+        :root {
+          --sidebar-w: 180px;
+        }
+
+        .logo span,
+        .library-header,
+        .playlist-item span {
+          display: none;
+        }
+
+        .logo {
+          justify-content: center;
+          padding-inline: 0;
+        }
+
+        .nav-link {
+          justify-content: center;
+          padding: 12px;
+        }
+
+        .nav-link span {
+          display: none;
+        }
+
+        .playlist-item {
+          justify-content: center;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <img class="page-bg" src="blackpink.webp" alt="" aria-hidden="true" />
+    <div class="page-bg-overlay" aria-hidden="true"></div>
+
+    <div class="app">
+      <aside class="sidebar">
+        <button class="logo" type="button" id="go-home" aria-label="메인으로 이동">
+          <img class="logo-image" src="blackpink.webp" alt="K-Wave" />
+          <span>K-Wave</span>
+        </button>
+
+        <nav class="nav-block" aria-label="메인 메뉴">
+          <a class="nav-link active" href="#home" data-section="home">
+            <svg viewBox="0 0 24 24"><path d="M12.5 3.247a1 1 0 0 0-1 0L4 7.577V20h4.5v-6a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v6H20V7.577l-7.5-4.33z"/></svg>
+            <span>홈</span>
+          </a>
+          <a class="nav-link" href="#about" data-section="about">
+            <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 14h-2v-6h2v6zm0-8h-2V6h2v2z"/></svg>
+            <span>K-pop 소개</span>
+          </a>
+          <a class="nav-link" href="#charts" data-section="charts">
+            <svg viewBox="0 0 24 24"><path d="M10.533 1.279c-5.18 0-9.407 4.14-9.407 9.279s4.226 9.279 9.407 9.279c5.18 0 9.407-4.14 9.407-9.279a9.42 9.42 0 0 0-.018-.427A6.97 6.97 0 0 0 22 9.082a6.98 6.98 0 0 0-3.019-5.71A6.98 6.98 0 0 0 13.5 1.278h-2.967z"/></svg>
+            <span>차트</span>
+          </a>
+          <a class="nav-link" href="#artists" data-section="artists">
+            <svg viewBox="0 0 24 24"><path d="M14.5 2.134a1 1 0 0 1 1 0l6 3.464a1 1 0 0 1 .5.866V19.732a1 1 0 0 1-.5.866l-6 3.464a1 1 0 0 1-1 0l-6-3.464A1 1 0 0 1 3 19.732V6.464a1 1 0 0 1 .5-.866l6-3.464z"/></svg>
+            <span>아티스트</span>
+          </a>
+          <a class="nav-link" href="#culture" data-section="culture">
+            <svg viewBox="0 0 24 24"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h10v2H4v-2z"/></svg>
+            <span>문화</span>
+          </a>
+        </nav>
+
+        <div class="library-block">
+          <div class="library-header">
+            <span>내 플레이리스트</span>
+          </div>
+          <button class="playlist-item" type="button" data-playlist="bts">
+            <img class="playlist-thumb" src="https://img.youtube.com/vi/gdZLi9oWNZg/hqdefault.jpg" alt="" />
+            <span>BTS Essentials</span>
+          </button>
+          <button class="playlist-item" type="button" data-playlist="blackpink">
+            <img class="playlist-thumb" src="https://img.youtube.com/vi/IHNzOHi8sJs/hqdefault.jpg" alt="" />
+            <span>BLACKPINK Hits</span>
+          </button>
+          <button class="playlist-item" type="button" data-playlist="newjeans">
+            <img class="playlist-thumb" src="https://img.youtube.com/vi/j6r7Px6w2ik/hqdefault.jpg" alt="" />
+            <span>NewJeans Vibes</span>
+          </button>
+        </div>
+      </aside>
+
+      <div class="main-wrapper">
+        <header class="topbar">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24"><path d="M10.533 1.279c-5.18 0-9.407 4.14-9.407 9.279s4.226 9.279 9.407 9.279c5.18 0 9.407-4.14 9.407-9.279a9.42 9.42 0 0 0-.018-.427A6.97 6.97 0 0 0 22 9.082a6.98 6.98 0 0 0-3.019-5.71A6.98 6.98 0 0 0 13.5 1.278h-2.967z"/></svg>
+            <input type="search" id="search-input" placeholder="K-pop 아티스트, 곡 검색" />
+          </div>
+          <div class="topbar-actions">
+            <button class="btn-premium" type="button">Premium 체험</button>
+            <div class="avatar">K</div>
+          </div>
+        </header>
+
+        <main class="content" id="content">
+          <section id="home" class="section-block">
+            <h1 class="greeting">좋은 하루예요</h1>
+            <div class="quick-grid">
+              <a class="quick-card" href="#about">
+                <img src="https://img.youtube.com/vi/M2WTUoy4y6E/hqdefault.jpg" alt="" />
+                <span>K-pop이란?</span>
+              </a>
+              <a class="quick-card" href="#charts">
+                <img src="https://img.youtube.com/vi/Vk5-c_v4gMU/hqdefault.jpg" alt="" />
+                <span>차트 순위</span>
+              </a>
+              <a class="quick-card" href="#artists">
+                <img src="https://img.youtube.com/vi/Q3K0TOvTOno/hqdefault.jpg" alt="" />
+                <span>대표 아티스트</span>
+              </a>
+            </div>
+          </section>
+
+          <section class="section section-block" id="about">
+            <div class="section-header">
+              <h2>K-pop이란?</h2>
+            </div>
+            <p class="intro-text">
+              K-pop(케이팝)은 대한민국에서 시작되어 전 세계적인 문화 현상으로 자리 잡은
+              대중음악 장르입니다. 중독성 있는 멜로디와 화려한 퍼포먼스, 독창적인 세계관,
+              그리고 팬덤 문화가 결합된 종합 예술로 글로벌 음악 시장을 선도하고 있습니다.
+            </p>
+            <div class="feature-grid">
+              <article class="feature-card">
+                <h3>체계적인 트레이닝</h3>
+                <p>오디션을 통과한 연습생들이 수년간 노래, 춤, 외국어를 배우며 스타로 육성됩니다.</p>
+              </article>
+              <article class="feature-card">
+                <h3>압도적 퍼포먼스</h3>
+                <p>칼군무, 뮤직비디오, 스타일링이 음악과 함께 완성되는 경험을 제공합니다.</p>
+              </article>
+              <article class="feature-card">
+                <h3>독특한 세계관</h3>
+                <p>그룹마다 고유한 콘셉트와 스토리로 팬들의 몰입도를 높입니다.</p>
+              </article>
+              <article class="feature-card">
+                <h3>글로벌 팬덤</h3>
+                <p>응원봉, 포토카드, SNS 홍보와 스트리밍이 K-pop만의 문화입니다.</p>
+              </article>
+              <article class="feature-card">
+                <h3>장르의 융합</h3>
+                <p>팝, 힙합, R&amp;B, 일렉트로닉 등을 한국적 감각으로 재해석합니다.</p>
+              </article>
+            </div>
+          </section>
+
+          <section class="section section-block" id="charts">
+            <div class="section-header">
+              <h2>K-pop 차트</h2>
+              <a href="#charts">모두 표시</a>
+            </div>
+            <div class="chart-panel">
+              <div class="chart-tabs" role="tablist">
+                <button class="chart-tab active" type="button" data-period="weekly">주간 순위</button>
+                <button class="chart-tab" type="button" data-period="quarterly">분기별 순위</button>
+                <button class="chart-tab" type="button" data-period="yearly">연간 순위</button>
+              </div>
+              <p class="chart-meta" id="chart-meta">2026년 6월 4주차 · 클릭하면 바로 재생</p>
+              <ol class="chart-list" id="chart-list"></ol>
+            </div>
+          </section>
+
+          <section class="section section-block" id="artists">
+            <div class="section-header">
+              <h2>인기 아티스트</h2>
+              <a href="#artists">모두 표시</a>
+            </div>
+            <div class="card-row" id="artist-grid"></div>
+          </section>
+
+          <section class="section section-block" id="culture">
+            <div class="section-header">
+              <h2>K-pop 문화</h2>
+            </div>
+            <div class="feature-grid">
+              <article class="feature-card"><h3>응원법</h3><p>공연장에서 함께 외치는 응원은 K-pop 공연의 상징입니다.</p></article>
+              <article class="feature-card"><h3>챌린지</h3><p>안무 하이라이트가 숏폼으로 퍼지며 누구나 참여할 수 있습니다.</p></article>
+              <article class="feature-card"><h3>앨범·굿즈</h3><p>포토북과 포토카드 등 소장 가치 있는 패키지로 사랑받습니다.</p></article>
+              <article class="feature-card"><h3>팬 소통</h3><p>라이브와 커뮤니티가 아티스트와 팬의 거리를 좁혀 줍니다.</p></article>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <div class="video-panel" id="video-panel">
+      <div id="yt-player"></div>
+    </div>
+
+    <footer class="now-playing-bar">
+      <div class="np-track">
+        <img class="np-thumb" id="np-thumb" src="https://img.youtube.com/vi/gdZLi9oWNZg/hqdefault.jpg" alt="" />
+        <div class="np-meta">
+          <p class="np-title" id="np-title">재생할 곡을 선택하세요</p>
+          <p class="np-artist" id="np-artist">K-Wave Player</p>
+        </div>
+      </div>
+      <div class="np-controls">
+        <div class="np-buttons">
+          <button class="np-btn" type="button" id="btn-prev" aria-label="이전">⏮</button>
+          <button class="np-btn np-btn-main" type="button" id="btn-play" aria-label="재생">
+            <svg id="icon-play" viewBox="0 0 16 16"><path d="M3 1.713a.7.7 0 0 1 1.05-.607l10.89 6.288a.7.7 0 0 1 0 1.212L4.05 14.894A.7.7 0 0 1 3 14.288V1.713z"/></svg>
+            <svg id="icon-pause" viewBox="0 0 16 16" style="display:none"><path d="M2.7 1a.7.7 0 0 0-.7.7v12.6a.7.7 0 0 0 1.4 0V1.7A.7.7 0 0 0 2.7 1zm8 0a.7.7 0 0 0-.7.7v12.6a.7.7 0 0 0 1.4 0V1.7a.7.7 0 0 0-.7-.7z"/></svg>
+          </button>
+          <button class="np-btn" type="button" id="btn-next" aria-label="다음">⏭</button>
+        </div>
+        <div class="np-progress">
+          <span id="np-current">0:00</span>
+          <div class="np-progress-bar"><div class="np-progress-fill" id="np-progress-fill"></div></div>
+          <span id="np-duration">0:00</span>
+        </div>
+      </div>
+      <div class="np-extra">
+        <button class="np-btn" type="button" id="btn-video" aria-label="영상 보기" title="영상 패널">▣</button>
+        <button class="np-btn" type="button" id="btn-volume" aria-label="음량">🔊</button>
+      </div>
+    </footer>
+
+    <script>
+      const artists = {
+        bts: {
+          name: "BTS",
+          desc: "글로벌 아이콘",
+          cover: "gdZLi9oWNZg",
+          videos: [
+            { id: "gdZLi9oWNZg", title: "Dynamite" },
+            { id: "WMweEpGlu_U", title: "Butter" },
+            { id: "MBdVXkSdhwU", title: "DNA" },
+            { id: "XsX3ATc3FbA", title: "Boy With Luv" },
+          ],
+        },
+        blackpink: {
+          name: "BLACKPINK",
+          desc: "강렬한 퍼포먼스",
+          cover: "IHNzOHi8sJs",
+          videos: [
+            { id: "IHNzOHi8sJs", title: "DDU-DU DDU-DU" },
+            { id: "2S24-y0Ij3Y", title: "Kill This Love" },
+            { id: "ioNng23DkIM", title: "How You Like That" },
+            { id: "gQlMMD8auMs", title: "Pink Venom" },
+          ],
+        },
+        newjeans: {
+          name: "NewJeans",
+          desc: "트렌디한 감성",
+          cover: "j6r7Px6w2ik",
+          videos: [
+            { id: "j6r7Px6w2ik", title: "Hype Boy" },
+            { id: "pSUydWEqKwE", title: "Ditto" },
+            { id: "ArmDp-zijuc", title: "Super Shy" },
+            { id: "jOTfBlKSQYY", title: "ETA" },
+          ],
+        },
+      };
+
+      const rankings = {
+        weekly: {
+          label: "2026년 6월 4주차",
+          items: [
+            { rank: 1, artist: "aespa", song: "Dirty Work", videoId: "M2WTUoy4y6E", change: "up", delta: 2 },
+            { rank: 2, artist: "ILLIT", song: "magnetic", videoId: "Vk5-c_v4gMU", change: "down", delta: 1 },
+            { rank: 3, artist: "LE SSERAFIM", song: "HOT", videoId: "r9AEGPB6qIU", change: "up", delta: 1 },
+            { rank: 4, artist: "NewJeans", song: "How Sweet", videoId: "Q3K0TOvTOno", change: "same", delta: 0 },
+            { rank: 5, artist: "RIIZE", song: "Boom Boom Bass", videoId: "78lNnCitcBM", change: "up", delta: 3 },
+            { rank: 6, artist: "(G)I-DLE", song: "Klaxon", videoId: "rTKqSmX9XhQ", change: "down", delta: 2 },
+            { rank: 7, artist: "BABYMONSTER", song: "SHEESH", videoId: "kOanBE5Wg24", change: "up", delta: 1 },
+            { rank: 8, artist: "Stray Kids", song: "Chk Chk Boom", videoId: "0P0aQreFs8w", change: "same", delta: 0 },
+            { rank: 9, artist: "TWICE", song: "ONE SPARK", videoId: "jCzez_q8si0", change: "down", delta: 1 },
+            { rank: 10, artist: "ITZY", song: "UNTOUCHABLE", videoId: "5e3rKInegeU", change: "up", delta: 2 },
+          ],
+        },
+        quarterly: {
+          label: "2026년 2분기",
+          items: [
+            { rank: 1, artist: "ILLIT", song: "magnetic", videoId: "Vk5-c_v4gMU", change: "up", delta: 1 },
+            { rank: 2, artist: "aespa", song: "Dirty Work", videoId: "M2WTUoy4y6E", change: "up", delta: 2 },
+            { rank: 3, artist: "NewJeans", song: "How Sweet", videoId: "Q3K0TOvTOno", change: "same", delta: 0 },
+            { rank: 4, artist: "LE SSERAFIM", song: "HOT", videoId: "r9AEGPB6qIU", change: "down", delta: 1 },
+            { rank: 5, artist: "BTS", song: "Yet To Come", videoId: "5pOFKmk7ytU", change: "up", delta: 3 },
+            { rank: 6, artist: "BLACKPINK", song: "Pink Venom", videoId: "gQlMMD8auMs", change: "same", delta: 0 },
+            { rank: 7, artist: "RIIZE", song: "Love 119", videoId: "0TAAUWHo4Ec", change: "up", delta: 2 },
+            { rank: 8, artist: "Stray Kids", song: "LALALALA", videoId: "dBDkYofMUs4", change: "down", delta: 1 },
+            { rank: 9, artist: "(G)I-DLE", song: "Klaxon", videoId: "rTKqSmX9XhQ", change: "up", delta: 1 },
+            { rank: 10, artist: "SEVENTEEN", song: "MAESTRO", videoId: "ThI0pBAbFnk", change: "down", delta: 2 },
+          ],
+        },
+        yearly: {
+          label: "2026년 연간",
+          items: [
+            { rank: 1, artist: "BTS", song: "Yet To Come", videoId: "5pOFKmk7ytU", change: "same", delta: 0 },
+            { rank: 2, artist: "NewJeans", song: "How Sweet", videoId: "Q3K0TOvTOno", change: "up", delta: 1 },
+            { rank: 3, artist: "aespa", song: "Dirty Work", videoId: "M2WTUoy4y6E", change: "up", delta: 2 },
+            { rank: 4, artist: "ILLIT", song: "magnetic", videoId: "Vk5-c_v4gMU", change: "down", delta: 1 },
+            { rank: 5, artist: "BLACKPINK", song: "Pink Venom", videoId: "gQlMMD8auMs", change: "same", delta: 0 },
+            { rank: 6, artist: "LE SSERAFIM", song: "EASY", videoId: "bNKXxwOQYB8", change: "up", delta: 1 },
+            { rank: 7, artist: "Stray Kids", song: "Chk Chk Boom", videoId: "0P0aQreFs8w", change: "down", delta: 1 },
+            { rank: 8, artist: "SEVENTEEN", song: "MAESTRO", videoId: "ThI0pBAbFnk", change: "up", delta: 2 },
+            { rank: 9, artist: "TWICE", song: "ONE SPARK", videoId: "jCzez_q8si0", change: "same", delta: 0 },
+            { rank: 10, artist: "RIIZE", song: "Boom Boom Bass", videoId: "78lNnCitcBM", change: "up", delta: 3 },
+          ],
+        },
+      };
+
+      let queue = [];
+      let queueIndex = -1;
+      let currentVideoId = null;
+      let isPlaying = false;
+
+      const chartList = document.getElementById("chart-list");
+      const chartMeta = document.getElementById("chart-meta");
+      const artistGrid = document.getElementById("artist-grid");
+      const videoPanel = document.getElementById("video-panel");
+      const npTitle = document.getElementById("np-title");
+      const npArtist = document.getElementById("np-artist");
+      const npThumb = document.getElementById("np-thumb");
+      const iconPlay = document.getElementById("icon-play");
+      const iconPause = document.getElementById("icon-pause");
+      const npProgressFill = document.getElementById("np-progress-fill");
+      const npCurrent = document.getElementById("np-current");
+      const npDuration = document.getElementById("np-duration");
+
+      function thumbUrl(videoId) {
+        return "https://img.youtube.com/vi/" + videoId + "/hqdefault.jpg";
+      }
+
+      function formatTime(sec) {
+        if (!sec || isNaN(sec)) return "0:00";
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return m + ":" + String(s).padStart(2, "0");
+      }
+
+      function formatChange(item) {
+        if (item.change === "up") return "▲ " + item.delta;
+        if (item.change === "down") return "▼ " + item.delta;
+        return "—";
+      }
+
+      function setPlayIcon(playing) {
+        iconPlay.style.display = playing ? "none" : "block";
+        iconPause.style.display = playing ? "block" : "none";
+      }
+
+      function updateNowPlaying(track) {
+        npTitle.textContent = track.song;
+        npArtist.textContent = track.artist;
+        npThumb.src = thumbUrl(track.videoId);
+        npThumb.alt = track.artist + " - " + track.song;
+      }
+
+      function renderVideo(videoId) {
+        currentVideoId = videoId;
+        const playerHost = document.getElementById("yt-player");
+        playerHost.innerHTML =
+          '<iframe src="https://www.youtube-nocookie.com/embed/' +
+          videoId +
+          '?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="YouTube video player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>';
+        isPlaying = true;
+        setPlayIcon(true);
+      }
+
+      function pauseVideo() {
+        const playerHost = document.getElementById("yt-player");
+        playerHost.innerHTML = "";
+        isPlaying = false;
+        setPlayIcon(false);
+      }
+
+      function setActiveNav(sectionId) {
+        document.querySelectorAll(".nav-link").forEach((link) => {
+          link.classList.toggle("active", link.dataset.section === sectionId);
+        });
+      }
+
+      function scrollToSection(sectionId) {
+        const content = document.getElementById("content");
+        const target = document.getElementById(sectionId);
+        if (!content || !target) return;
+
+        const top =
+          target.getBoundingClientRect().top -
+          content.getBoundingClientRect().top +
+          content.scrollTop;
+
+        content.scrollTo({
+          top: Math.max(top - 12, 0),
+          behavior: "smooth",
+        });
+        setActiveNav(sectionId);
+
+        try {
+          history.replaceState(null, "", "#" + sectionId);
+        } catch {
+          window.location.hash = sectionId;
+        }
+      }
+
+      function goHome() {
+        scrollToSection("home");
+        document.getElementById("search-input").value = "";
+        document.querySelectorAll(".chart-item, .media-card").forEach((el) => {
+          el.style.display = "";
+        });
+        document.querySelectorAll(".chart-list li").forEach((el) => {
+          el.style.display = "";
+        });
+      }
+
+      function setupSectionObserver() {
+        const content = document.getElementById("content");
+        const sections = document.querySelectorAll(".section-block");
+
+        const observer = new IntersectionObserver(
+          (entries) => {
+            const visible = entries
+              .filter((entry) => entry.isIntersecting)
+              .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+            if (visible) {
+              setActiveNav(visible.target.id);
+            }
+          },
+          {
+            root: content,
+            threshold: [0.2, 0.45, 0.7],
+          }
+        );
+
+        sections.forEach((section) => observer.observe(section));
+      }
+
+      function openVideoPanel() {
+        videoPanel.classList.add("open");
+        document.getElementById("btn-video").classList.add("active");
+      }
+
+      function playTrack(track, newQueue, index) {
+        queue = newQueue || [track];
+        queueIndex = index != null ? index : 0;
+        updateNowPlaying(track);
+        openVideoPanel();
+        renderVideo(track.videoId);
+      }
+
+      function playFromChart(item, list) {
+        const tracks = list.map((row) => ({
+          artist: row.artist,
+          song: row.song,
+          videoId: row.videoId,
+        }));
+        const index = tracks.findIndex((t) => t.videoId === item.videoId);
+        playTrack(tracks[index], tracks, index);
+      }
+
+      function renderCharts(period) {
+        const data = rankings[period];
+        chartMeta.textContent = data.label + " · 클릭하면 바로 재생";
+        chartList.innerHTML = "";
+
+        data.items.forEach((item) => {
+          const li = document.createElement("li");
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "chart-item";
+          button.setAttribute("aria-label", item.artist + " " + item.song + " 재생");
+          button.innerHTML =
+            '<span class="chart-rank">' + item.rank + "</span>" +
+            '<span class="chart-play">▶</span>' +
+            '<img class="chart-thumb" src="' + thumbUrl(item.videoId) + '" alt="" />' +
+            '<div class="chart-info"><strong>' + item.song + "</strong><span>" + item.artist + "</span></div>" +
+            '<span class="chart-change ' + item.change + '">' + formatChange(item) + "</span>";
+          button.addEventListener("click", () => playFromChart(item, data.items));
+          li.appendChild(button);
+          chartList.appendChild(li);
+        });
+      }
+
+      function renderArtists() {
+        artistGrid.innerHTML = "";
+        Object.entries(artists).forEach(([key, artist]) => {
+          const card = document.createElement("article");
+          card.className = "media-card";
+          card.innerHTML =
+            '<div class="media-cover">' +
+            '<img src="' + thumbUrl(artist.cover) + '" alt="' + artist.name + '" />' +
+            '<button class="play-btn" type="button" aria-label="재생">' +
+            '<svg viewBox="0 0 16 16"><path d="M3 1.713a.7.7 0 0 1 1.05-.607l10.89 6.288a.7.7 0 0 1 0 1.212L4.05 14.894A.7.7 0 0 1 3 14.288V1.713z"/></svg>' +
+            "</button></div>" +
+            "<h3>" + artist.name + "</h3>" +
+            "<p>" + artist.desc + "</p>";
+          card.addEventListener("click", () => {
+            const tracks = artist.videos.map((v) => ({
+              artist: artist.name,
+              song: v.title,
+              videoId: v.id,
+            }));
+            playTrack(tracks[0], tracks, 0);
+          });
+          artistGrid.appendChild(card);
+        });
+      }
+
+      function initApp() {
+        document.getElementById("btn-play").addEventListener("click", () => {
+          if (isPlaying) {
+            pauseVideo();
+          } else if (currentVideoId) {
+            renderVideo(currentVideoId);
+          } else if (queue.length) {
+            playTrack(queue[queueIndex >= 0 ? queueIndex : 0], queue, queueIndex >= 0 ? queueIndex : 0);
+          }
+        });
+
+        document.getElementById("btn-next").addEventListener("click", () => {
+          if (queueIndex < queue.length - 1) {
+            queueIndex += 1;
+            playTrack(queue[queueIndex], queue, queueIndex);
+          }
+        });
+
+        document.getElementById("btn-prev").addEventListener("click", () => {
+          if (queueIndex > 0) {
+            queueIndex -= 1;
+            playTrack(queue[queueIndex], queue, queueIndex);
+          } else if (currentVideoId) {
+            renderVideo(currentVideoId);
+          }
+        });
+
+        document.getElementById("btn-video").addEventListener("click", () => {
+          videoPanel.classList.toggle("open");
+          document.getElementById("btn-video").classList.toggle("active");
+        });
+
+        document.querySelectorAll(".chart-tab").forEach((tab) => {
+          tab.addEventListener("click", () => {
+            document.querySelectorAll(".chart-tab").forEach((t) => t.classList.remove("active"));
+            tab.classList.add("active");
+            renderCharts(tab.dataset.period);
+          });
+        });
+
+        document.querySelectorAll(".playlist-item").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const artist = artists[btn.dataset.playlist];
+            if (!artist) return;
+            const tracks = artist.videos.map((v) => ({
+              artist: artist.name,
+              song: v.title,
+              videoId: v.id,
+            }));
+            playTrack(tracks[0], tracks, 0);
+          });
+        });
+
+        document.getElementById("go-home").addEventListener("click", goHome);
+
+        document.querySelectorAll(".nav-link").forEach((link) => {
+          link.addEventListener("click", (event) => {
+            event.preventDefault();
+            scrollToSection(link.dataset.section);
+          });
+        });
+
+        document.querySelectorAll('.quick-card[href^="#"]').forEach((card) => {
+          card.addEventListener("click", (event) => {
+            event.preventDefault();
+            const sectionId = card.getAttribute("href").slice(1);
+            scrollToSection(sectionId);
+          });
+        });
+
+        document.getElementById("search-input").addEventListener("input", (e) => {
+          const q = e.target.value.trim().toLowerCase();
+          document.querySelectorAll(".chart-list li").forEach((row) => {
+            const label = row.textContent.toLowerCase();
+            row.style.display = label.includes(q) ? "" : "none";
+          });
+          document.querySelectorAll(".media-card").forEach((card) => {
+            card.style.display = card.textContent.toLowerCase().includes(q) ? "" : "none";
+          });
+        });
+
+        renderCharts("weekly");
+        renderArtists();
+        setupSectionObserver();
+
+        if (location.hash) {
+          const sectionId = location.hash.replace("#", "");
+          if (document.getElementById(sectionId)) {
+            setTimeout(() => scrollToSection(sectionId), 100);
+          }
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initApp);
+      } else {
+        initApp();
+      }
+    </script>
+  </body>
+</html>
